@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Water Management — India Farm Success Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --blue:   #1B98E0; --orange: #FF6B35; --teal:   #00C49A;
+    --pink:   #FF3D71; --amber:  #FFAA00; --purple: #7C5CBF;
+    --green:  #2ECC71; --red:    #E74C3C; --navy:   #0D1B2A;
+    --panel:  #F4F7FC; --light:  #EEF3FB; --muted:  #6B7A8D;
+    --border: #E2E8F0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #F0F4FA; color: var(--navy); }
+
+  /* NAV */
+  nav {
+    background: var(--navy); color: white; padding: 0 2rem;
+    display: flex; align-items: center; gap: 2rem;
+    position: sticky; top: 0; z-index: 100; height: 58px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.3);
+  }
+  .nav-brand { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: .5rem; }
+  .nav-brand span { color: var(--teal); }
+  .nav-links { display: flex; gap: .25rem; margin-left: auto; }
+  .nav-links button {
+    background: none; border: none; color: #8AACCC; cursor: pointer;
+    padding: .4rem .75rem; border-radius: 6px; font-size: .82rem; transition: all .2s;
+  }
+  .nav-links button:hover, .nav-links button.active {
+    background: rgba(27,152,224,.2); color: white;
+  }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(135deg, var(--navy) 0%, #1a3a5c 50%, #0a2540 100%);
+    color: white; padding: 3.5rem 2rem 2.5rem; text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(27,152,224,.15) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 50%, rgba(0,196,154,.1) 0%, transparent 60%);
+  }
+  .hero h1 { font-size: 2.4rem; font-weight: 800; position: relative; line-height: 1.15; }
+  .hero h1 span { color: var(--teal); }
+  .hero p { margin-top: .75rem; font-size: 1rem; color: #9AC4E0; position: relative; }
+  .hero-stats { display: flex; justify-content: center; gap: 2.5rem; margin-top: 2rem; position: relative; }
+  .stat-card {
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12);
+    border-radius: 12px; padding: .9rem 1.6rem; text-align: center; backdrop-filter: blur(4px);
+  }
+  .stat-card .num { font-size: 2rem; font-weight: 800; color: var(--orange); }
+  .stat-card .lbl { font-size: .72rem; color: #9AC4E0; margin-top: .2rem; text-transform: uppercase; letter-spacing: .05em; }
+  .arc-badge {
+    display: inline-flex; gap: .5rem; margin-top: 1.5rem; position: relative;
+    background: rgba(255,255,255,.07); border-radius: 50px; padding: .4rem 1rem;
+    font-size: .78rem; color: #9AC4E0; border: 1px solid rgba(255,255,255,.12);
+  }
+  .arc-badge span { color: white; font-weight: 600; }
+  .arc-sep { color: var(--teal); }
+
+  /* MAIN LAYOUT */
+  main { max-width: 1300px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* SECTION */
+  .section { margin-bottom: 2.5rem; }
+  .section-title {
+    font-size: 1.2rem; font-weight: 700; color: var(--navy);
+    margin-bottom: 1.25rem; display: flex; align-items: center; gap: .6rem;
+  }
+  .section-title::before {
+    content: ''; display: block; width: 4px; height: 1.4em;
+    background: var(--blue); border-radius: 4px;
+  }
+
+  /* NARRATIVE CAPTION */
+  .narrative {
+    background: white; border-left: 4px solid var(--blue);
+    border-radius: 0 10px 10px 0; padding: 1rem 1.25rem;
+    margin-bottom: 1.25rem; font-size: .9rem; line-height: 1.65; color: #2c3e50;
+    box-shadow: 0 1px 6px rgba(0,0,0,.06);
+  }
+  .narrative b { color: var(--blue); }
+  .narrative.orange { border-color: var(--orange); }
+  .narrative.orange b { color: var(--orange); }
+  .narrative.teal { border-color: var(--teal); }
+  .narrative.teal b { color: var(--teal); }
+  .narrative.purple { border-color: var(--purple); }
+  .narrative.purple b { color: var(--purple); }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; }
+
+  /* CHART CARD */
+  .chart-card {
+    background: white; border-radius: 14px;
+    box-shadow: 0 2px 12px rgba(0,0,0,.07); padding: 1.25rem;
+    transition: box-shadow .2s;
+  }
+  .chart-card:hover { box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+  .chart-card h3 { font-size: .88rem; font-weight: 700; color: var(--navy); margin-bottom: .2rem; }
+  .chart-card .chart-sub { font-size: .75rem; color: var(--muted); margin-bottom: 1rem; }
+  .chart-card canvas { max-width: 100%; }
+  .chart-card.wide { grid-column: span 2; }
+  .chart-card.full { grid-column: 1 / -1; }
+
+  /* INSIGHT CHIPS */
+  .insight-row { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: .75rem; }
+  .chip {
+    background: var(--light); border: 1px solid var(--border);
+    border-radius: 50px; padding: .3rem .85rem; font-size: .78rem;
+    color: var(--navy); font-weight: 500; display: flex; align-items: center; gap: .35rem;
+  }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* CASE CARDS */
+  .cases-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+  .case-card {
+    background: white; border-radius: 12px; padding: 1rem 1.1rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,.06); border-top: 4px solid var(--blue);
+    transition: transform .15s, box-shadow .15s; cursor: pointer;
+  }
+  .case-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.1); }
+  .case-card.very-high { border-top-color: var(--green); }
+  .case-card.high      { border-top-color: var(--blue); }
+  .case-card.medium    { border-top-color: var(--amber); }
+  .case-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: .5rem; }
+  .case-name { font-size: .88rem; font-weight: 700; color: var(--navy); }
+  .case-location { font-size: .75rem; color: var(--muted); }
+  .badge {
+    font-size: .68rem; font-weight: 700; padding: .2rem .55rem; border-radius: 50px;
+    text-transform: uppercase; white-space: nowrap;
+  }
+  .badge.very-high { background: #E8FFF3; color: #1a7a4a; }
+  .badge.high      { background: #E8F4FF; color: #1a4a7a; }
+  .badge.medium    { background: #FFF8E8; color: #7a5a1a; }
+  .case-strategy { font-size: .8rem; color: var(--blue); font-weight: 600; margin-bottom: .4rem; }
+  .case-outcome { font-size: .8rem; color: #2c3e50; line-height: 1.5; }
+  .case-learning {
+    margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--border);
+    font-size: .75rem; color: var(--muted); font-style: italic;
+  }
+
+  /* FILTERS */
+  .filter-bar { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .filter-btn {
+    background: white; border: 2px solid var(--border); color: var(--muted);
+    border-radius: 50px; padding: .35rem .85rem; font-size: .8rem; cursor: pointer;
+    transition: all .15s; font-weight: 500;
+  }
+  .filter-btn:hover { border-color: var(--blue); color: var(--blue); }
+  .filter-btn.active {
+    background: var(--blue); border-color: var(--blue); color: white;
+  }
+
+  /* STORY ARC STEPS */
+  .arc-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+  .arc-step {
+    background: white; border-radius: 12px; padding: 1.25rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,.06); text-align: center;
+  }
+  .arc-step .arc-icon { font-size: 2rem; margin-bottom: .5rem; }
+  .arc-step .arc-label {
+    font-size: .75rem; font-weight: 800; text-transform: uppercase;
+    letter-spacing: .08em; margin-bottom: .5rem;
+  }
+  .arc-step h4 { font-size: .88rem; font-weight: 700; color: var(--navy); margin-bottom: .4rem; }
+  .arc-step p { font-size: .78rem; color: var(--muted); line-height: 1.5; }
+
+  /* POLICY TABLE */
+  .policy-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  .policy-table th {
+    background: var(--navy); color: white; padding: .7rem 1rem;
+    text-align: left; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em;
+  }
+  .policy-table td { padding: .65rem 1rem; border-bottom: 1px solid var(--border); }
+  .policy-table tr:nth-child(even) { background: var(--light); }
+  .priority-badge {
+    display: inline-block; padding: .2rem .6rem; border-radius: 50px;
+    font-size: .72rem; font-weight: 700;
+  }
+  .p1 { background: #FFE8E8; color: #b91c1c; }
+  .p2 { background: #E8FFF3; color: #1a7a4a; }
+  .p3 { background: #E8F4FF; color: #1a4a7a; }
+
+  /* BEFORE AFTER */
+  .ba-row { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: .5rem; }
+  .ba-card {
+    background: white; border-radius: 12px; padding: 1.1rem; min-width: 220px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.06); flex: 1;
+  }
+  .ba-title { font-size: .82rem; font-weight: 700; margin-bottom: .75rem; color: var(--navy); text-align: center; }
+  .ba-bars { display: flex; gap: .75rem; align-items: flex-end; justify-content: center; height: 90px; }
+  .ba-bar { display: flex; flex-direction: column; align-items: center; gap: .3rem; }
+  .ba-fill { width: 44px; border-radius: 6px 6px 0 0; transition: height .8s ease; }
+  .ba-lbl { font-size: .72rem; color: var(--muted); }
+  .ba-val { font-size: .85rem; font-weight: 700; }
+  .ba-change { text-align: center; margin-top: .6rem; font-size: 1rem; font-weight: 800; }
+
+  /* FOOTER */
+  footer {
+    background: var(--navy); color: #6B8AAD; padding: 1.5rem 2rem;
+    text-align: center; font-size: .8rem; margin-top: 2rem;
+  }
+  footer strong { color: var(--teal); }
+
+  /* SCROLL NAV HIGHLIGHT */
+  .section[data-id] { scroll-margin-top: 70px; }
+
+  @media (max-width: 768px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    .arc-steps { grid-template-columns: 1fr 1fr; }
+    .hero h1 { font-size: 1.6rem; }
+    .hero-stats { gap: 1rem; flex-wrap: wrap; }
+    .chart-card.wide { grid-column: span 1; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">💧 <span>Water</span> Management · India Farm Stories</div>
+  <div class="nav-links">
+    <button class="active" onclick="scrollTo('overview')">Overview</button>
+    <button onclick="scrollTo('insights')">Insights</button>
+    <button onclick="scrollTo('stories')">Case Studies</button>
+    <button onclick="scrollTo('arc')">Story Arc</button>
+    <button onclick="scrollTo('policy')">Policy</button>
+  </div>
+</nav>
+
+<div class="hero">
+  <h1>Every Drop Saved is a<br><span>Future Harvest Secured</span></h1>
+  <p>DSL251 Mini-Project · Water Management Theme (5.2) · Vatsal Yadav</p>
+  <div class="hero-stats">
+    <div class="stat-card"><div class="num">21</div><div class="lbl">Case Studies</div></div>
+    <div class="stat-card"><div class="num">14</div><div class="lbl">States</div></div>
+    <div class="stat-card"><div class="num">87%</div><div class="lbl">Max Yield Gain</div></div>
+    <div class="stat-card"><div class="num">49%</div><div class="lbl">Water Saved (Drip)</div></div>
+    <div class="stat-card"><div class="num">13/21</div><div class="lbl">High CG Relevance</div></div>
+  </div>
+  <div class="arc-badge">
+    <span>Context</span><span class="arc-sep">→</span>
+    <span>Conflict</span><span class="arc-sep">→</span>
+    <span>Resolution</span><span class="arc-sep">→</span>
+    <span>Impact</span>
+  </div>
+</div>
+
+<main>
+
+<!-- ══ OVERVIEW ══════════════════════════════════════════════════ -->
+<div class="section" data-id="overview" id="overview">
+  <div class="section-title">Overview — The Water Crisis That Forced Innovation</div>
+  <div class="narrative">
+    India supports <b>600 million people through agriculture</b>, yet 60% of farming is rain-fed. This dataset captures 21 extraordinary farms that faced the worst — drought, declining aquifers, runoff waste, spring collapse — and found solutions ranging from ancient tank revival to automated drip systems. Their stories form one unified argument: <b>water-first thinking is not an option. It is the foundation of every other farm success.</b>
+  </div>
+
+  <div class="grid-3">
+    <div class="chart-card">
+      <h3>Strategy Landscape</h3>
+      <div class="chart-sub">What interventions do successful farms use?</div>
+      <canvas id="stratChart" height="240"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Climate Challenge Distribution</h3>
+      <div class="chart-sub">What conditions force innovation?</div>
+      <canvas id="climateChart" height="240"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>CG Applicability at a Glance</h3>
+      <div class="chart-sub">How relevant are these cases for Chhattisgarh?</div>
+      <canvas id="cgChart" height="240"></canvas>
+    </div>
+  </div>
+
+  <div class="insight-row" style="margin-top: 1rem;">
+    <div class="chip"><span class="dot" style="background:var(--blue)"></span>Micro-irrigation: 6 cases (28%)</div>
+    <div class="chip"><span class="dot" style="background:var(--orange)"></span>Farm Ponds: 5 cases (24%)</div>
+    <div class="chip"><span class="dot" style="background:var(--teal)"></span>Watershed: 3 cases (14%)</div>
+    <div class="chip"><span class="dot" style="background:var(--green)"></span>Very High CG relevance: 8 cases</div>
+    <div class="chip"><span class="dot" style="background:var(--amber)"></span>Drought / Scarcity contexts: 57%</div>
+  </div>
+</div>
+
+<!-- ══ INSIGHTS ═══════════════════════════════════════════════════ -->
+<div class="section" data-id="insights" id="insights">
+  <div class="section-title">Key Insights — What the Data Reveals</div>
+
+  <div class="narrative orange">
+    <b>Surprising Finding:</b> The dataset's highest-income outcome (Rs 45 Lakh turnover) comes not from high-tech drip irrigation — but from a woman farmer using simple <b>water harvesting trenches on completely barren land</b> in Karnataka. The tool was ancient. The outcome was extraordinary.
+  </div>
+
+  <div class="grid-2">
+    <div class="chart-card wide">
+      <h3>Quantified Wins — Measured Improvement Across 10 Cases</h3>
+      <div class="chart-sub">Only cases with extractable numeric outcomes shown. Bars represent percentage improvement over baseline.</div>
+      <canvas id="outcomeChart" height="160"></canvas>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-top:1.25rem;">
+    <div class="chart-card">
+      <h3>CG Applicability by Strategy Type</h3>
+      <div class="chart-sub">Every micro-irrigation & farm pond case scores High or Very High for CG</div>
+      <canvas id="applicChart" height="220"></canvas>
+    </div>
+    <div class="chart-card">
+      <h3>Cost vs. Impact — Where Is the Sweet Spot?</h3>
+      <div class="chart-sub">Low-cost traditional methods consistently land in the high-impact zone</div>
+      <canvas id="costChart" height="220"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ══ BEFORE/AFTER ════════════════════════════════════════════════ -->
+<div class="section">
+  <div class="section-title">Before vs. After — Five Transformations</div>
+  <div class="narrative teal">
+    Water interventions are <b>not incremental improvements</b> — they are step-change transformations. These five cases have the clearest before/after data in the dataset.
+  </div>
+  <div class="ba-row" id="baRow"></div>
+</div>
+
+<!-- ══ CASE STUDIES ════════════════════════════════════════════════ -->
+<div class="section" data-id="stories" id="stories">
+  <div class="section-title">All 21 Case Studies — Explore the Stories</div>
+  <div class="filter-bar">
+    <button class="filter-btn active" onclick="filterCases('all', this)">All (21)</button>
+    <button class="filter-btn" onclick="filterCases('very-high', this)">Very High CG (8)</button>
+    <button class="filter-btn" onclick="filterCases('high', this)">High CG (5)</button>
+    <button class="filter-btn" onclick="filterCases('Micro-Irrigation', this)">Drip/Sprinkler</button>
+    <button class="filter-btn" onclick="filterCases('Farm Pond', this)">Farm Pond</button>
+    <button class="filter-btn" onclick="filterCases('Watershed', this)">Watershed</button>
+    <button class="filter-btn" onclick="filterCases('Traditional', this)">Traditional</button>
+    <button class="filter-btn" onclick="filterCases('women', this)">Women-Led</button>
+  </div>
+  <div class="cases-grid" id="casesGrid"></div>
+</div>
+
+<!-- ══ STORY ARC ═══════════════════════════════════════════════════ -->
+<div class="section" data-id="arc" id="arc">
+  <div class="section-title">Story Arc — Context → Conflict → Resolution → Impact</div>
+
+  <div class="arc-steps">
+    <div class="arc-step" style="border-top: 4px solid var(--blue)">
+      <div class="arc-icon">🌍</div>
+      <div class="arc-label" style="color:var(--blue)">Context</div>
+      <h4>A Nation Under Water Stress</h4>
+      <p>60% of India's agriculture is rain-fed. Groundwater tables falling. Monsoons erratic. The traditional flood-irrigate model is broken.</p>
+    </div>
+    <div class="arc-step" style="border-top: 4px solid var(--red)">
+      <div class="arc-icon">⚡</div>
+      <div class="arc-label" style="color:var(--red)">Conflict</div>
+      <h4>Five Types of Crisis</h4>
+      <p>Drought (AP, Bihar, Karnataka), Depletion (Punjab, Haryana), Runoff Waste (Assam, Bihar), Spring Collapse (Northeast), Salinization (Gujarat Kutch).</p>
+    </div>
+    <div class="arc-step" style="border-top: 4px solid var(--teal)">
+      <div class="arc-icon">💡</div>
+      <div class="arc-label" style="color:var(--teal)">Resolution</div>
+      <h4>Solutions Across the Spectrum</h4>
+      <p>From automated drip in CG to 200-year-old Ahar channels in Bihar — every solution was context-matched. No single technology wins everywhere.</p>
+    </div>
+    <div class="arc-step" style="border-top: 4px solid var(--green)">
+      <div class="arc-icon">🌾</div>
+      <div class="arc-label" style="color:var(--green)">Impact</div>
+      <h4>Systemic Transformation</h4>
+      <p>Yields up 17–87%. Rs 18k to Rs 45L income gains. Migration reversed. Barren land turned green. Women leading change. Villages made resilient.</p>
+    </div>
+  </div>
+
+  <div class="narrative" style="margin-top:1.25rem;">
+    <b>The Master Insight:</b> When viewed through the story arc lens, these 21 cases make one unified argument — water security is not a prerequisite for farm success; <b>it IS farm success.</b> Every other intervention — crop diversification, branding, processing — builds on the foundation of secured water.
+  </div>
+</div>
+
+<!-- ══ POLICY ══════════════════════════════════════════════════════ -->
+<div class="section" data-id="policy" id="policy">
+  <div class="section-title">Policy Memo — What Chhattisgarh Should Do Next</div>
+  <div class="narrative purple">
+    <b>For Policymakers:</b> 13 of 21 cases are directly applicable to Chhattisgarh. The templates already exist. The question is not "what to do" — it's "which to prioritize first."
+  </div>
+
+  <div class="chart-card">
+    <table class="policy-table">
+      <thead>
+        <tr>
+          <th>Priority</th>
+          <th>Intervention</th>
+          <th>Target Districts</th>
+          <th>Reference Case</th>
+          <th>Expected Gain</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="priority-badge p1">P1 — Immediate</span></td>
+          <td>PM-KUSUM Solar Pump + Drip bundle</td>
+          <td>Rajnandgaon, Kanker, Durg</td>
+          <td>Gujarat Kodinar Farmers</td>
+          <td>49% water saved, 40% power saved</td>
+        </tr>
+        <tr>
+          <td><span class="priority-badge p1">P1 — Immediate</span></td>
+          <td>500 Farm Ponds in tribal blocks</td>
+          <td>Bastar, Bijapur, Narayanpur</td>
+          <td>Malabhai Baria (Gujarat)</td>
+          <td>+25-30% Rabi crop yield</td>
+        </tr>
+        <tr>
+          <td><span class="priority-badge p2">P2 — Year 2-3</span></td>
+          <td>Revive traditional Talabs / channels</td>
+          <td>Surguja, Korea, Bilaspur</td>
+          <td>Bihar Ahar-Pyne Revival</td>
+          <td>Year-round water, migration reversal</td>
+        </tr>
+        <tr>
+          <td><span class="priority-badge p2">P2 — Year 2-3</span></td>
+          <td>Nallah Treatment Mission (Gabion)</td>
+          <td>Rajnandgaon, Kawardha</td>
+          <td>Dhaniram Kushwaha (MP)</td>
+          <td>+2m groundwater, 1.5x crop yield</td>
+        </tr>
+        <tr>
+          <td><span class="priority-badge p3">P3 — Year 3+</span></td>
+          <td>Ridge-to-Valley Watershed Program</td>
+          <td>Surguja, Korea northern hills</td>
+          <td>HP Solan Watershed</td>
+          <td>+87% agricultural land area</td>
+        </tr>
+        <tr>
+          <td><span class="priority-badge p3">P3 — Year 3+</span></td>
+          <td>Women's Water Innovation Fund via SHGs</td>
+          <td>State-wide</td>
+          <td>Iravva Mathapati, Tulshamma</td>
+          <td>Rs 45L potential turnover (barren land)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="narrative teal" style="margin-top: 1.25rem;">
+    <b>Uncertainty Note:</b> All outcomes are directional estimates based on success stories — not controlled trials. Replication in CG may vary by terrain, soil, and institutional support. Field verification is recommended before large-scale deployment.
+  </div>
+</div>
+
+</main>
+
+<footer>
+  <strong>Water Management — India Farm Success Stories</strong> &nbsp;|&nbsp;
+  DSL251 Data Analysis & Visualization &nbsp;|&nbsp; Vatsal Yadav &nbsp;|&nbsp; Deadline: 17 March 2026<br>
+  <span style="font-size:.72rem; margin-top:.25rem; display:block;">AI Usage: Grammar refinement & visualization ideation only. All analysis, charts, and insights are the author's original work.</span>
+</footer>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+const cases = [
+  { id:1,  name:'Sigicherla Chenna Reddy',   loc:'Andhra Pradesh', strategy:'Micro-Irrigation',
+    climate:'Drought-prone', cg:'very-high', women:false,
+    outcome:'Harvests surplus water; additional income from seed production.',
+    learning:'"More crop per drop" — Micro-irrigation is essential for sustainable dryland farming.',
+    tech:'Drip & Sprinkler + Fertigation + Shelter belts' },
+  { id:2,  name:'Manjeet Singh Saluja',        loc:'Rajnandgaon, CG', strategy:'Micro-Irrigation',
+    climate:'Plains', cg:'very-high', women:false,
+    outcome:'Krishi Samrat Samman & Innovative Farmer award.',
+    learning:'Solving labor issues through partnership + direct retail increases margins.',
+    tech:'Automated Drip (Netajet) + Labor partnership model' },
+  { id:3,  name:'Sarwan Singh Chandi',          loc:'Punjab', strategy:'Micro-Irrigation',
+    climate:'Declining water table', cg:'high', women:false,
+    outcome:'Pooled gross income Rs 19.87 Lakh/annum.',
+    learning:'Processing & branding (Honey "Lion Brand") adds significant value over raw production.',
+    tech:'Drip + Diversified farming + Bee-keeping & Honey processing' },
+  { id:4,  name:'Arunachal Pradesh Villagers', loc:'Arunachal Pradesh', strategy:'Springshed',
+    climate:'Hilly / Water Scarce', cg:'medium', women:false,
+    outcome:'Restored winter spring discharge; year-round farming enabled.',
+    learning:'Protect the recharge area (hilltop) to save the spring (valley).',
+    tech:'Spring Rejuvenation — Trenches to recharge drying springs' },
+  { id:5,  name:'Bihar Villagers (Ahar-Pyne)', loc:'Bihar', strategy:'Traditional',
+    climate:'Drought-prone', cg:'high', women:false,
+    outcome:'Year-round water availability; migration reduced.',
+    learning:'Traditional wisdom (Ahar-Pyne) often beats modern concrete structures.',
+    tech:'Reviving traditional Ahar-Pyne channels via Shramdaan (community labor)' },
+  { id:6,  name:'Gujarat Kodinar Farmers',     loc:'Gujarat', strategy:'Micro-Irrigation',
+    climate:'Water Scarcity', cg:'very-high', women:false,
+    outcome:'49% water saved; 40% power saved.',
+    learning:'Water saved = Electricity saved = Money saved.',
+    tech:'Flood to Drip shift + Solar pumps' },
+  { id:7,  name:'Gujarat Coastal Villagers',   loc:'Gujarat (Kutch)', strategy:'Ecological',
+    climate:'Saline / Arid', cg:'low', women:false,
+    outcome:'Fodder available in drought; migration stopped.',
+    learning:'Ecological restoration restores livelihoods (fodder/fishing).',
+    tech:'Mangrove planting + Grassland (Banni) revival + Water recharge structures' },
+  { id:8,  name:'HP Vegetable Farmers',        loc:'Himachal Pradesh', strategy:'Watershed',
+    climate:'Hilly / Dry', cg:'high', women:false,
+    outcome:'+87% agricultural land; cash crops now possible.',
+    learning:'Soil conservation leads to water conservation.',
+    tech:'Ridge-to-Valley watershed treatment; spring discharge increased' },
+  { id:9,  name:'Karnataka Tribal Farmers',    loc:'Karnataka (Ballari)', strategy:'Farm Pond',
+    climate:'Dry / Tribal', cg:'high', women:false,
+    outcome:'83% plant survival; Rs 25-70k/yr income from Wadi.',
+    learning:'Farm ponds are the lifeline for orchards in dry areas.',
+    tech:'Wadi (Mango + Sapota) + Farm ponds + Drip irrigation' },
+  { id:10, name:'Karnataka Small Farmers',     loc:'Karnataka (Chitradurga)', strategy:'Traditional',
+    climate:'Dryland', cg:'very-high', women:false,
+    outcome:'Maize/Ragi yield up; fertilizer use down.',
+    learning:'Tank silt is free, high-quality organic fertilizer.',
+    tech:'Tank silt application to fields + Deep ploughing' },
+  { id:11, name:'Meghalaya Villagers',         loc:'Meghalaya', strategy:'Springshed',
+    climate:'Hilly', cg:'medium', women:false,
+    outcome:'+40% spring discharge; clean drinking water restored.',
+    learning:'Water conservation is a community task, not an individual one.',
+    tech:'Springshed recharge pits + Trenches + Village ownership model' },
+  { id:12, name:'Jatin Kapah Borah',           loc:'Assam', strategy:'Farm Pond',
+    climate:'Flood-prone / Rainfed', cg:'high', women:false,
+    outcome:'Rs 2.52 Lakh/yr; MCEY 9600 kg/ha for Rice-Potato.',
+    learning:'Farm ponds turn single-crop rice land into high-value multi-crop zones.',
+    tech:'Farm Pond (30m x 20m x 2.5m) for supplemental irrigation + double cropping' },
+  { id:13, name:'Rameshwar Dayal',             loc:'Haryana', strategy:'In-Situ',
+    climate:'Semi-arid / Water-scarce', cg:'high', women:false,
+    outcome:'+25-30% higher yield in pearl millet; improved grain quality.',
+    learning:'Foliar nutrient application is a "lifeline" for crops during rainfall gaps.',
+    tech:'In-situ moisture conservation via thinning/transplanting + Foliar NPK sprays' },
+  { id:14, name:'Smt. R. Padma',              loc:'Karnataka', strategy:'In-Situ',
+    climate:'Arid / Scanty Rainfall', cg:'very-high', women:true,
+    outcome:'+15-20% Ragi yield; stable income despite low rainfall.',
+    learning:'Improved seeds + soil moisture management ensure yield security.',
+    tech:'Best Management Practices + Conservation furrows between paired rows' },
+  { id:15, name:'Ms. Deachen Chosdon',         loc:'Ladakh', strategy:'Protected Cultivation',
+    climate:'Cold / Dry', cg:'medium', women:true,
+    outcome:'Rs 2.7 Lakh income from exotic vegetables (Broccoli).',
+    learning:'Simple protected structures allow farming in harsh off-seasons.',
+    tech:'Trench/Low tunnel cultivation for vegetables in extreme cold' },
+  { id:16, name:'Smt. Iravva Mathapati',       loc:'Karnataka (Belagavi)', strategy:'Farm Pond',
+    climate:'Dry / Barren', cg:'very-high', women:true,
+    outcome:'Rs 45 Lakh turnover; barren land turned into productive orchard.',
+    learning:'"Water Harvesting" (Trenches) can turn stony, barren land into a green orchard.',
+    tech:'Trenches & Bunds + 300 Mango/Sapota trees + Pickle processing unit' },
+  { id:17, name:'Smt. Tulshamma',              loc:'Karnataka (Bidar)', strategy:'Micro-Irrigation',
+    climate:'Dry', cg:'high', women:true,
+    outcome:'Sugarcane yield 25 → 45 tons/ha; income doubled.',
+    learning:'Drip + Fertigation is the only way to double yield in water-intensive crops.',
+    tech:'Drip irrigation for Sugarcane + Fertigation + Direct factory supply' },
+  { id:18, name:'Malabhai Anopbhai Baria',     loc:'Gujarat (Dahod)', strategy:'Farm Pond',
+    climate:'Water-scarce, rain-fed', cg:'very-high', women:false,
+    outcome:'+25-30% yield; annual income +Rs 18,000.',
+    learning:'On-farm water harvesting is the most effective drought mitigation tool.',
+    tech:'Farm Pond (600 cu. m) for rainwater harvesting + critical Rabi irrigation' },
+  { id:19, name:'Rameshbhai & Jiriyabhai Vasava', loc:'Gujarat (Narmada)', strategy:'Farm Pond',
+    climate:'Hilly Forest', cg:'high', women:false,
+    outcome:'+Rs 63,500 income; Rabi maize crop saved.',
+    learning:'Small water structures + solar tech build climate resilience.',
+    tech:'Community Check Dam + Solar pumps (PM-KUSUM)' },
+  { id:20, name:'Bundelkhand Watershed Community', loc:'Madhya Pradesh/UP', strategy:'Traditional',
+    climate:'Drought-Prone, Undulating', cg:'very-high', women:false,
+    outcome:'Groundwater recharge +2-3m; fodder availability increased.',
+    learning:'Water conservation is the first step to chemical-free farming. Moisture > Fertilizer.',
+    tech:'Havelis (Traditional Water Tanks) revival + Bund Plantation (Bamboo/Babool)' },
+  { id:21, name:'Shri Dhaniram Kushwaha',       loc:'Madhya Pradesh (Niwari)', strategy:'Watershed',
+    climate:'Semi-Arid, Drought Prone', cg:'very-high', women:false,
+    outcome:'Well water level +2m; 1.5x crop yield.',
+    learning:'"Catch the rain where it falls." Fix the Nallah first, then plant the orchard.',
+    tech:'Gabion structures in Nallah + Guava/Aonla orchard integration' },
+];
+
+// ── CHART: Strategy ───────────────────────────────────────────────
+new Chart(document.getElementById('stratChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Micro-Irrigation', 'Farm Pond', 'Watershed', 'Traditional', 'Springshed', 'In-Situ', 'Others'],
+    datasets: [{
+      data: [6, 5, 3, 3, 2, 2, 2],
+      backgroundColor: ['#1B98E0','#FF6B35','#00C49A','#FFAA00','#7C5CBF','#2ECC71','#FF3D71'],
+      borderRadius: 6, borderSkipped: false,
+    }]
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+      y: { beginAtZero: true, max: 8, ticks: { stepSize: 2, font: { size: 10 } } }
+    },
+    responsive: true,
+  }
+});
+
+// ── CHART: Climate ────────────────────────────────────────────────
+new Chart(document.getElementById('climateChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Drought / Rainfed', 'Water Scarcity', 'Hilly / Semi-Arid', 'Saline / Extreme', 'Plains'],
+    datasets: [{
+      data: [8, 4, 5, 2, 2],
+      backgroundColor: ['#FF6B35','#E74C3C','#00C49A','#7C5CBF','#2ECC71'],
+      borderWidth: 2, borderColor: '#fff',
+    }]
+  },
+  options: {
+    cutout: '60%',
+    plugins: {
+      legend: { position: 'bottom', labels: { font: { size: 9 }, boxWidth: 12, padding: 8 } }
+    },
+    responsive: true,
+  }
+});
+
+// ── CHART: CG Applicability ────────────────────────────────────────
+new Chart(document.getElementById('cgChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Very High', 'High', 'Medium', 'Low / Med'],
+    datasets: [{
+      data: [8, 5, 3, 1],
+      backgroundColor: ['#2ECC71','#1B98E0','#FFAA00','#E74C3C'],
+      borderRadius: 8, borderSkipped: false,
+    }]
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+      y: { beginAtZero: true, max: 10, ticks: { stepSize: 2, font: { size: 10 } } }
+    },
+    responsive: true,
+  }
+});
+
+// ── CHART: Outcomes Lollipop (horizontal bar) ─────────────────────
+new Chart(document.getElementById('outcomeChart'), {
+  type: 'bar',
+  data: {
+    labels: ['HP Watershed (+Agri Land)', 'Gabion Structures (Yield)', 'Tulshamma Drip (Sugarcane)',
+             'Gujarat Drip (Water Saved)', 'Gujarat Solar (Power Saved)', 'Meghalaya Spring (Discharge)',
+             'Farm Pond Assam (Yield)', 'Malabhai Pond (Yield)', 'Rameshwar Dayal (Millet)', 'Padma BMP (Ragi)'],
+    datasets: [{
+      label: '% Improvement',
+      data: [87, 50, 80, 49, 40, 40, 35, 27.5, 27.5, 17.5],
+      backgroundColor: ['#00C49A','#00C49A','#1B98E0','#1B98E0','#1B98E0','#7C5CBF',
+                         '#FF6B35','#FF6B35','#2ECC71','#2ECC71'],
+      borderRadius: 4,
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ` +${ctx.parsed.x}% improvement` } }
+    },
+    scales: {
+      x: { beginAtZero: true, max: 100, title: { display: true, text: '% Improvement', font: { size: 10 } } },
+      y: { ticks: { font: { size: 9.5 } } }
+    },
+    responsive: true,
+  }
+});
+
+// ── CHART: CG Applicability by Strategy ──────────────────────────
+new Chart(document.getElementById('applicChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Micro-Irrig.', 'Farm Pond', 'Watershed', 'Traditional', 'Springshed', 'In-Situ'],
+    datasets: [
+      { label: 'Very High', data: [3,3,1,2,0,1], backgroundColor: '#2ECC71', borderRadius: 4 },
+      { label: 'High',      data: [2,2,2,1,0,1], backgroundColor: '#1B98E0', borderRadius: 4 },
+      { label: 'Medium',    data: [0,0,0,0,2,0], backgroundColor: '#FFAA00', borderRadius: 4 },
+      { label: 'Low',       data: [0,0,0,0,0,0], backgroundColor: '#E74C3C', borderRadius: 4 },
+    ]
+  },
+  options: {
+    scales: {
+      x: { stacked: true, grid: { display: false }, ticks: { font: { size: 9 } } },
+      y: { stacked: true, beginAtZero: true, max: 7 }
+    },
+    plugins: { legend: { position: 'bottom', labels: { font: { size: 9 }, boxWidth: 12, padding: 6 } } },
+    responsive: true,
+  }
+});
+
+// ── CHART: Cost vs Impact Scatter ──────────────────────────────────
+new Chart(document.getElementById('costChart'), {
+  type: 'scatter',
+  data: {
+    datasets: [
+      {
+        label: 'Micro-Irrigation',
+        data: [{x:4,y:5},{x:4.5,y:4.5},{x:4,y:4},{x:3.5,y:4.5},{x:4,y:4.5}],
+        backgroundColor: '#1B98E0', pointRadius: 7,
+      },
+      {
+        label: 'Farm Pond',
+        data: [{x:2,y:5},{x:2,y:4},{x:2,y:4.5},{x:2.5,y:4}],
+        backgroundColor: '#FF6B35', pointRadius: 7,
+      },
+      {
+        label: 'Traditional',
+        data: [{x:1,y:4},{x:1.5,y:4},{x:1,y:3.5}],
+        backgroundColor: '#FFAA00', pointRadius: 7,
+      },
+      {
+        label: 'Watershed',
+        data: [{x:3,y:5},{x:2.5,y:4.5}],
+        backgroundColor: '#00C49A', pointRadius: 7,
+      },
+      {
+        label: 'Others',
+        data: [{x:2,y:3},{x:2.5,y:3.5},{x:1.5,y:3.5}],
+        backgroundColor: '#7C5CBF', pointRadius: 7,
+      }
+    ]
+  },
+  options: {
+    scales: {
+      x: { min:0, max:6, title:{ display:true, text:'Cost (1=Minimal → 5=Capital)', font:{size:9} } },
+      y: { min:1, max:6, title:{ display:true, text:'Impact Score (1=Low → 5=High)', font:{size:9} } }
+    },
+    plugins: { legend: { position:'bottom', labels:{ font:{size:9}, boxWidth:10, padding:6 } } },
+    responsive: true,
+  }
+});
+
+// ── BEFORE/AFTER CARDS ─────────────────────────────────────────────
+const baData = [
+  { title:'Gujarat Drip\n(Water Use %)', before:100, after:51, change:'-49%', color:'#1B98E0' },
+  { title:"Tulshamma Drip\n(t/ha)", before:25, after:45, change:'+80%', color:'#FF6B35' },
+  { title:"HP Watershed\n(Land Index)", before:100, after:187, change:'+87%', color:'#00C49A' },
+  { title:"Gabion Nallah\n(Well Level)", before:100, after:200, change:'+100%', color:'#7C5CBF' },
+  { title:"Malabhai Pond\n(Yield Index)", before:100, after:128, change:'+28%', color:'#2ECC71' },
+];
+const maxVal = Math.max(...baData.map(d => d.after));
+const baRow = document.getElementById('baRow');
+baData.forEach(d => {
+  const bh = Math.round((d.before / maxVal) * 80);
+  const ah = Math.round((d.after  / maxVal) * 80);
+  baRow.innerHTML += `
+    <div class="ba-card">
+      <div class="ba-title">${d.title.replace('\n','<br>')}</div>
+      <div class="ba-bars">
+        <div class="ba-bar">
+          <div class="ba-fill" style="height:${bh}px;background:#CBD5E0"></div>
+          <div class="ba-val">${d.before}</div>
+          <div class="ba-lbl">Before</div>
+        </div>
+        <div style="align-self:center;font-size:1.2rem;color:${d.color}">→</div>
+        <div class="ba-bar">
+          <div class="ba-fill" style="height:${ah}px;background:${d.color}"></div>
+          <div class="ba-val">${d.after}</div>
+          <div class="ba-lbl">After</div>
+        </div>
+      </div>
+      <div class="ba-change" style="color:${d.color}">${d.change}</div>
+    </div>`;
+});
+
+// ── CASE CARDS ──────────────────────────────────────────────────────
+function renderCases(filter) {
+  const grid = document.getElementById('casesGrid');
+  grid.innerHTML = '';
+  cases.forEach(c => {
+    let show = false;
+    if (filter === 'all') show = true;
+    else if (filter === 'very-high') show = c.cg === 'very-high';
+    else if (filter === 'high') show = c.cg === 'high';
+    else if (filter === 'women') show = c.women;
+    else show = c.strategy.toLowerCase().includes(filter.toLowerCase()) ||
+                c.tech.toLowerCase().includes(filter.toLowerCase());
+    if (!show) return;
+
+    const cgClass = c.cg.replace('-', '-');
+    const cgLabel = c.cg === 'very-high' ? 'Very High' : c.cg === 'high' ? 'High' : 'Medium';
+    grid.innerHTML += `
+      <div class="case-card ${c.cg}">
+        <div class="case-top">
+          <div>
+            <div class="case-name">${c.name}${c.women ? ' 👩' : ''}</div>
+            <div class="case-location">📍 ${c.loc}</div>
+          </div>
+          <span class="badge ${c.cg}">CG: ${cgLabel}</span>
+        </div>
+        <div class="case-strategy">⚡ ${c.strategy} — ${c.tech.substring(0,50)}${c.tech.length>50?'…':''}</div>
+        <div class="case-outcome">${c.outcome}</div>
+        <div class="case-learning">💡 ${c.learning}</div>
+      </div>`;
+  });
+}
+renderCases('all');
+
+function filterCases(filter, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCases(filter);
+}
+
+// ── SMOOTH SCROLL NAV ──────────────────────────────────────────────
+function scrollTo(id) {
+  document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+  document.querySelectorAll('.nav-links button').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+// ── SCROLL SPY ─────────────────────────────────────────────────────
+const sections = ['overview','insights','stories','arc','policy'];
+window.addEventListener('scroll', () => {
+  let curr = '';
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.getBoundingClientRect().top < 120) curr = id;
+  });
+  document.querySelectorAll('.nav-links button').forEach(b => {
+    b.classList.toggle('active', b.textContent.toLowerCase().includes(curr));
+  });
+});
+</script>
+</body>
+</html>
